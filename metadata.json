@@ -1,0 +1,6 @@
+{
+  "name": "CineNexus",
+  "description": "Editorial cinema ratings, reviews, cast archive, watchlist, upcoming release tracker, and AI Studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

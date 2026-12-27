@@ -1,0 +1,151 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 100 && !id.matches('.*[/\\\\].*');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidWatchlistItem(data) {
+      return data.keys().hasAll([
+          'movieId', 'title', 'year', 'language', 'genres', 'posterUrl', 'rating', 'isUpcoming', 'addedAt'
+        ])
+        && data.keys().hasOnly([
+          'movieId', 'title', 'year', 'language', 'genres', 'posterUrl', 'rating', 'isUpcoming', 'addedAt'
+        ])
+        && isValidString(data.movieId, 1, 80)
+        && isValidString(data.title, 1, 200)
+        && data.year is int && data.year >= 1888 && data.year <= 2100
+        && isValidString(data.language, 1, 60)
+        && data.genres is list && data.genres.size() <= 10
+        && isValidString(data.posterUrl, 0, 500)
+        && data.rating is number && data.rating >= 0 && data.rating <= 10
+        && data.isUpcoming is bool
+        && data.addedAt is timestamp && data.addedAt <= request.time;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'movieId', 'movieTitle', 'authorName', 'rating', 'comment', 'helpfulCount', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'movieId', 'movieTitle', 'authorName', 'rating', 'comment', 'helpfulCount', 'createdAt'
+        ])
+        && isValidString(data.movieId, 1, 80)
+        && isValidString(data.movieTitle, 1, 200)
+        && isValidString(data.authorName, 1, 100)
+        && data.rating is int && data.rating >= 1 && data.rating <= 10
+        && isValidString(data.comment, 1, 2000)
+        && data.helpfulCount is int && data.helpfulCount >= 0 && data.helpfulCount <= 100000
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidHelpfulVote(data) {
+      return data.keys().hasAll(['reviewId', 'movieId', 'votedAt'])
+        && data.keys().hasOnly(['reviewId', 'movieId', 'votedAt'])
+        && isValidString(data.reviewId, 1, 100)
+        && isValidString(data.movieId, 1, 80)
+        && data.votedAt is timestamp && data.votedAt <= request.time;
+    }
+
+    function isValidUpcomingAlert(data) {
+      return data.keys().hasAll([
+          'movieId', 'title', 'releaseDate', 'language', 'posterUrl', 'hasTrailer', 'hasStreaming', 'lastCheckedAt', 'trackedAt'
+        ])
+        && data.keys().hasOnly([
+          'movieId', 'title', 'releaseDate', 'language', 'posterUrl', 'hasTrailer', 'hasStreaming', 'lastCheckedAt', 'trackedAt'
+        ])
+        && isValidString(data.movieId, 1, 80)
+        && isValidString(data.title, 1, 200)
+        && isValidString(data.releaseDate, 0, 40)
+        && isValidString(data.language, 1, 60)
+        && isValidString(data.posterUrl, 0, 500)
+        && data.hasTrailer is bool
+        && data.hasStreaming is bool
+        && data.lastCheckedAt is timestamp && data.lastCheckedAt <= request.time
+        && data.trackedAt is timestamp && data.trackedAt <= request.time;
+    }
+
+    function isValidSmartFilter(data) {
+      return data.keys().hasAll([
+          'filterId', 'label', 'query', 'genre', 'language', 'minRating', 'maxRuntime', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'filterId', 'label', 'query', 'genre', 'language', 'minRating', 'maxRuntime', 'createdAt'
+        ])
+        && isValidString(data.filterId, 1, 80)
+        && isValidString(data.label, 1, 120)
+        && isValidString(data.query, 1, 300)
+        && isValidString(data.genre, 0, 60)
+        && isValidString(data.language, 0, 60)
+        && data.minRating is number && data.minRating >= 0 && data.minRating <= 10
+        && data.maxRuntime is int && data.maxRuntime >= 0 && data.maxRuntime <= 600
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      match /watchlist/{movieId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(movieId) && isValidWatchlistItem(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(movieId) && isValidWatchlistItem(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'posterUrl', 'rating', 'isUpcoming', 'genres']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(reviewId) && isValidReview(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(reviewId) && isValidReview(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'comment', 'helpfulCount'])
+          && request.resource.data.movieId == resource.data.movieId
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(userId);
+      }
+
+      match /helpfulVotes/{reviewId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(reviewId) && isValidHelpfulVote(request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(userId);
+      }
+
+      match /upcomingAlerts/{movieId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(movieId) && isValidUpcomingAlert(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(movieId) && isValidUpcomingAlert(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['releaseDate', 'posterUrl', 'hasTrailer', 'hasStreaming', 'lastCheckedAt'])
+          && request.resource.data.movieId == resource.data.movieId
+          && request.resource.data.trackedAt == resource.data.trackedAt;
+        allow delete: if isOwner(userId);
+      }
+
+      match /smartFilters/{filterId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(filterId) && isValidSmartFilter(request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

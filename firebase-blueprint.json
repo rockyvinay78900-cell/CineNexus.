@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "A movie saved to a user's personal CineNexus watchlist.",
+      "type": "object",
+      "properties": {
+        "movieId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "year": { "type": "integer", "minimum": 1888, "maximum": 2100 },
+        "language": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "genres": { "type": "array", "items": { "type": "string" } },
+        "posterUrl": { "type": "string", "maxLength": 500 },
+        "rating": { "type": "number", "minimum": 0, "maximum": 10 },
+        "isUpcoming": { "type": "boolean" },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["movieId", "title", "year", "language", "genres", "posterUrl", "rating", "isUpcoming", "addedAt"]
+    },
+    "UserReview": {
+      "title": "UserReview",
+      "description": "A rating and written review authored by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "movieId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "movieTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "rating": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "comment": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "helpfulCount": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["movieId", "movieTitle", "authorName", "rating", "comment", "helpfulCount", "createdAt"]
+    },
+    "HelpfulVote": {
+      "title": "HelpfulVote",
+      "description": "Tracks a review that the user marked as helpful.",
+      "type": "object",
+      "properties": {
+        "reviewId": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "movieId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "votedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reviewId", "movieId", "votedAt"]
+    },
+    "UpcomingAlert": {
+      "title": "UpcomingAlert",
+      "description": "An upcoming movie tracked for release, trailer, and OTT updates.",
+      "type": "object",
+      "properties": {
+        "movieId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "releaseDate": { "type": "string", "maxLength": 40 },
+        "language": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "posterUrl": { "type": "string", "maxLength": 500 },
+        "hasTrailer": { "type": "boolean" },
+        "hasStreaming": { "type": "boolean" },
+        "lastCheckedAt": { "type": "string", "format": "date-time" },
+        "trackedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["movieId", "title", "releaseDate", "language", "posterUrl", "hasTrailer", "hasStreaming", "lastCheckedAt", "trackedAt"]
+    },
+    "SmartFilter": {
+      "title": "SmartFilter",
+      "description": "A saved natural-language discovery shortcut.",
+      "type": "object",
+      "properties": {
+        "filterId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "query": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "genre": { "type": "string", "maxLength": 60 },
+        "language": { "type": "string", "maxLength": 60 },
+        "minRating": { "type": "number", "minimum": 0, "maximum": 10 },
+        "maxRuntime": { "type": "integer", "minimum": 0, "maximum": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["filterId", "label", "query", "genre", "language", "minRating", "maxRuntime", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/watchlist/{movieId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "Per-user synced watchlist items."
+    },
+    "/users/{userId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/UserReview" },
+      "description": "Per-user authored movie reviews."
+    },
+    "/users/{userId}/helpfulVotes/{reviewId}": {
+      "schema": { "$ref": "#/entities/HelpfulVote" },
+      "description": "Per-user helpful review votes."
+    },
+    "/users/{userId}/upcomingAlerts/{movieId}": {
+      "schema": { "$ref": "#/entities/UpcomingAlert" },
+      "description": "Per-user upcoming release alert subscriptions."
+    },
+    "/users/{userId}/smartFilters/{filterId}": {
+      "schema": { "$ref": "#/entities/SmartFilter" },
+      "description": "Per-user saved Smart Filter discovery shortcuts."
+    }
+  }
+}
